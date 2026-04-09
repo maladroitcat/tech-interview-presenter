@@ -1,0 +1,56 @@
+- name: Check Docker is running
+  command: docker info
+  register: docker_check
+  changed_when: false
+  failed_when: docker_check.rc != 0
+
+- name: Get Docker memory limit (bytes)
+  command: docker info --format '{% raw %}{{.MemTotal}}{% endraw %}'
+  register: docker_mem_total
+  changed_when: false
+
+- name: Calculate Docker memory in MB
+  set_fact:
+    docker_mem_total_mb: "{{ (docker_mem_total.stdout | int // 1024 // 1024) | int }}"
+
+- name: Ensure Docker has enough memory for Minikube
+  fail:
+    msg: >-
+      Docker daemon exposes only {{ docker_mem_total_mb }}MB but minikube_memory is set to {{ minikube_memory }}MB.
+      Increase Docker's memory allocation or export MINIKUBE_MEMORY to a lower value before running the playbook.
+  when: docker_mem_total_mb | int < (minikube_memory | int)
+
+- name: Start Minikube if not running
+  command: minikube start --driver=docker --cpus={{ minikube_cpus }} --memory={{ minikube_memory }}
+  register: minikube_start
+  changed_when: "'Done! kubectl is now configured' in minikube_start.stdout"
+
+- name: Point Docker to Minikube daemon
+  shell: eval $(minikube docker-env) && echo "MINIKUBE_DOCKER=active"
+  register: docker_env
+  changed_when: false
+  when: minikube_start.rc == 0
+
+- name: Build app image inside Minikube
+  shell: |
+    eval $(minikube docker-env)
+    docker build -t {{ app_image }} {{ project_root }}/app/
+  args:
+    executable: /bin/bash
+  when: minikube_start.rc == 0
+
+- name: Apply Kubernetes manifests
+  shell: kubectl apply -f {{ project_root }}/k8s/
+  register: k8s_apply
+  when: minikube_start.rc == 0
+
+- name: Wait for deployment to be ready
+  shell: kubectl rollout status deployment/{{ app_name }} --timeout=120s
+  register: rollout_status
+  when: minikube_start.rc == 0
+  changed_when: false
+
+- name: Report deployment status
+  debug:
+    msg: "✓ {{ app_name }} deployed successfully"
+  when: rollout_status is defined and rollout_status.rc == 0

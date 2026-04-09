@@ -1,0 +1,80 @@
+<!-- A clean single-page form — paste project description, hit Generate -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Project Explainer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0d0f14; color: #e2e8f0; font-family: 'DM Sans', sans-serif;
+           display: flex; align-items: center; justify-content: center;
+           min-height: 100vh; padding: 40px 20px; }
+    .card { background: #13161e; border: 1px solid #252a38; border-radius: 8px;
+            padding: 48px; max-width: 700px; width: 100%; }
+    h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; color: #fff; }
+    p.sub { color: #7a8499; margin-bottom: 32px; font-size: 15px; }
+    label { display: block; font-size: 12px; text-transform: uppercase;
+            letter-spacing: 0.08em; color: #4a5268; margin-bottom: 8px; }
+    textarea { width: 100%; background: #0a0c10; border: 1px solid #252a38;
+               border-radius: 6px; color: #e2e8f0; font-family: inherit;
+               font-size: 15px; padding: 16px; resize: vertical; min-height: 180px;
+               outline: none; transition: border-color 0.2s; }
+    textarea:focus { border-color: #4fffb0; }
+    button { width: 100%; background: #4fffb0; color: #0d0f14;
+             border: none; border-radius: 6px; padding: 14px; font-size: 15px;
+             font-weight: 700; cursor: pointer; transition: opacity 0.2s; }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .actions { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+    @media (min-width: 600px) {
+      .actions { flex-direction: row; }
+    }
+    .actions button { margin-top: 0; }
+    .secondary { background: transparent; border: 1px solid #252a38; color: #7a8499; }
+    .secondary:hover { border-color: #4fffb0; color: #4fffb0; opacity: 1; }
+    .status { margin-top: 16px; font-size: 14px; color: #7a8499; text-align: center; }
+    .error { color: #ff6b6b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Project Explainer</h1>
+    <p class="sub">Describe a technical project. Get a presentation-ready slide deck.</p>
+    <label for="desc">Project Description</label>
+    <textarea id="desc" placeholder="Describe your project: what it does, the stack, how it's deployed, key decisions made..."></textarea>
+    <div class="actions">
+      <button id="btn" onclick="generate()">Generate Slide Deck →</button>
+      <button type="button" class="secondary" onclick="viewDemo()">Toggle Demo Deck</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+  <script>
+    async function generate() {
+      const desc = document.getElementById('desc').value.trim();
+      const btn = document.getElementById('btn');
+      const status = document.getElementById('status');
+      if (!desc) { status.innerHTML = '<span class="error">Please enter a project description.</span>'; return; }
+      btn.disabled = true;
+      status.textContent = 'Generating slides with Claude... (~5 seconds)';
+      try {
+        const res = await fetch('/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ description: desc })
+        });
+        const data = await res.json();
+        if (data.error) { status.innerHTML = '<span class="error">' + data.error + '</span>'; btn.disabled = false; return; }
+        sessionStorage.setItem('slideData', JSON.stringify(data));
+        window.location.href = '/slideshow';
+      } catch (e) {
+        status.innerHTML = '<span class="error">Request failed: ' + e.message + '</span>';
+        btn.disabled = false;
+      }
+    }
+
+    function viewDemo() {
+      window.location.href = '/demo';
+    }
+  </script>
+</body>
+</html>

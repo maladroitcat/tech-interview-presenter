@@ -1,0 +1,50 @@
+- name: Deploy tech-interview-presenter to Local Kubernetes
+  hosts: local
+  become: false
+
+  pre_tasks:
+    - name: Check secret manifest exists
+      stat:
+        path: "{{ project_root }}/k8s/secret.yml"
+      register: secret_manifest
+
+    - name: Fail if secret manifest missing
+      fail:
+        msg: "k8s/secret.yml not found. Add your Anthropic key there before deploying."
+      when: not secret_manifest.stat.exists
+
+    - name: Show deployment info
+      debug:
+        msg: "Deploying {{ app_name }} v{{ app_version }}"
+
+  roles:
+    - setup
+
+  post_tasks:
+    - name: Get service NodePort
+      command: kubectl get svc tech-interview-presenter-svc -o jsonpath='{.spec.ports[0].nodePort}'
+      register: service_node_port
+      changed_when: false
+
+    - name: Get Minikube IP
+      command: minikube ip
+      register: minikube_ip
+      changed_when: false
+
+    - name: Print app URL
+      debug:
+        msg: "✓ App available at: http://{{ minikube_ip.stdout }}:{{ service_node_port.stdout }}"
+
+    - name: Probe NodePort from host
+      command: "curl --head --max-time 5 http://{{ minikube_ip.stdout }}:{{ service_node_port.stdout }}/health"
+      register: nodeport_probe
+      changed_when: false
+      failed_when: false
+
+    - name: NodePort fallback instructions
+      when: nodeport_probe.rc != 0
+      debug:
+        msg: >-
+          NodePort is not reachable from the host network. Run
+          `minikube service tech-interview-presenter-svc --url` in a separate terminal
+          and keep it open to tunnel traffic (press Ctrl+C when finished).

@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tech-interview-presenter
+  labels:
+    app: tech-interview-presenter
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: tech-interview-presenter
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0   # zero-downtime updates
+  template:
+    metadata:
+      labels:
+        app: tech-interview-presenter
+    spec:
+      containers:
+        - name: tech-interview-presenter
+          image: tech-interview-presenter:latest
+          imagePullPolicy: Never   # use local Minikube image
+          ports:
+            - containerPort: 5001
+          env:
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: anthropic-secret
+                  key: ANTHROPIC_API_KEY
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5001
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5001
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          securityContext:
+            runAsNonRoot: true  # required for OpenShift SCC
+            runAsUser: 1001
+            runAsGroup: 1001
+            allowPrivilegeEscalation: false

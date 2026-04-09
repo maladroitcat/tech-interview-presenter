@@ -1,0 +1,8 @@
+app_name: tech-interview-presenter
+app_version: "1.0.0"
+app_image: tech-interview-presenter:latest
+app_port: 5001
+k8s_namespace: default
+minikube_cpus: "{{ lookup('env', 'MINIKUBE_CPUS') | default(2, true) }}"
+minikube_memory: "{{ lookup('env', 'MINIKUBE_MEMORY') | default(4096, true) }}"
+project_root: "{{ lookup('env', 'PROJECT_ROOT') | default(playbook_dir ~ '/..', true) }}"

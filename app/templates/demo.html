@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Demo Slide Deck</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0d0f14; color: #e2e8f0; font-family: 'DM Sans', sans-serif;
+           display: flex; align-items: center; justify-content: center;
+           min-height: 100vh; padding: 40px 20px; }
+    .card { background: #13161e; border: 1px solid #252a38; border-radius: 8px;
+            padding: 40px; max-width: 720px; width: 100%; }
+    h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; color: #fff; }
+    p.sub { color: #7a8499; margin-bottom: 24px; font-size: 15px; }
+    button { width: 100%; background: #4fffb0; color: #0d0f14;
+             border: none; border-radius: 6px; padding: 14px; font-size: 15px;
+             font-weight: 700; cursor: pointer; transition: opacity 0.2s; }
+    button:hover { opacity: 0.9; }
+    details { margin-top: 24px; }
+    summary { cursor: pointer; color: #4fffb0; margin-bottom: 12px; }
+    pre { background: #0a0c10; border: 1px solid #252a38; padding: 16px;
+          border-radius: 6px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+    a.back { display: inline-block; margin-top: 16px; color: #7a8499; text-decoration: none; font-size: 13px; }
+    a.back:hover { color: #4fffb0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Demo Presentation</h1>
+    <p class="sub">Preview the exact JSON slides we use during interviews, then launch the slideshow instantly.</p>
+    <button type="button" onclick="launchDemo()">Open Demo Deck →</button>
+    <details>
+      <summary>View raw slide data</summary>
+      <pre id="demo-json"></pre>
+    </details>
+    <a class="back" href="/">← Back to generator</a>
+  </div>
+  <script>
+    const demoData = {{ demo_data | tojson }};
+    sessionStorage.setItem('slideData', JSON.stringify(demoData));
+    document.getElementById('demo-json').textContent = JSON.stringify(demoData, null, 2);
+    function launchDemo() {
+      window.location.href = '/slideshow';
+    }
+  </script>
+</body>
+</html>
